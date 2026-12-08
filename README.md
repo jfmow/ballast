@@ -6,8 +6,6 @@ A Mac app that shows what's filling your disk and clears what developer tools le
 
 [![A tour of Ballast: builds fill a disk, then Ballast shows what they left and clears it](docs/promo.webp)](https://cdn.jsdelivr.net/gh/jfmow/ballast@c1d9ea4d9e/docs/promo.mp4)
 
-[Watch with sound](https://cdn.jsdelivr.net/gh/jfmow/ballast@c1d9ea4d9e/docs/promo.mp4) (33 seconds). The video and screenshot use example data.
-
 ## What it finds
 
 - **Developer tools**: Xcode, Docker, Android and Gradle, npm, Bun, pnpm, Go, Homebrew, Python and other caches
