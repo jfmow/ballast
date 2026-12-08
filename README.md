@@ -4,9 +4,9 @@ A Mac app that shows what's filling your disk and clears what developer tools le
 
 **[Download the latest version](https://github.com/jfmow/ballast/releases/latest)** for macOS 15 or later. (Notarized by Apple)
 
-![Ballast's overview, with a bar of what's using the disk and a card for each tool](docs/screenshot.png)
+[![A tour of Ballast: builds fill a disk, then Ballast shows what they left and clears it](docs/promo.webp)](https://github.com/jfmow/ballast/blob/main/docs/promo.mp4)
 
-*Shown with example data.*
+[Watch with sound](https://github.com/jfmow/ballast/blob/main/docs/promo.mp4) (33 seconds). The video and screenshot use example data.
 
 ## What it finds
 
@@ -14,6 +14,8 @@ A Mac app that shows what's filling your disk and clears what developer tools le
 - **Project builds**: `node_modules`, `.next`, `Pods`, `target` and similar, only when the file that recreates them sits beside them
 - **Apps**: each app with the files it keeps in your Library, and what deleted apps left behind
 - **Large files and folders**: your disk with the biggest things first
+
+![Ballast's overview, with a bar of what's using the disk and a card for each tool](docs/screenshot.png)
 
 ## Install
 
