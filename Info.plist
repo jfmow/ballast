@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>Ballast</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.ballast.app</string>
+	<key>CFBundleName</key>
+	<string>Ballast</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.developer-tools</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Ballast asks Finder to empty the Trash when you choose to.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Ballast measures this folder to find large files.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Ballast measures this folder to find large files.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Ballast measures this folder to find large files.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>by James Mowat</string>
+</dict>
+</plist>
