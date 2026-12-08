@@ -100,7 +100,7 @@ public struct AppFinder {
     /// Frameworks, command-line tools and parts of macOS that use IDs but aren't apps.
     static let notApps = [
         "com.apple", "is.workflow", "tvappservices", "developer.apple", "org.swift", "org.freedesktop", "org.cups", "com.qtproject",
-        "org.sparkle-project", "com.android", "io.branch", "net.java", "com.oracle", "com.segment", "org.cef", "com.github", "local.ballast",
+        "org.sparkle-project", "com.android", "io.branch", "net.java", "com.oracle", "com.segment", "org.cef", "com.github", "local.ballast", "dev.suddsy.ballast",
         "com.crashlytics", "com.google.GoogleUpdater", "com.google.Keystone", "com.microsoft.shared", "com.microsoft.office", "com.microsoft.oneauth",
     ]
     /// Too common to identify an app by.
@@ -241,7 +241,7 @@ public struct AppFinder {
                 }
             }
         }
-        var seen: Set<String> = ["local.ballast.app"]
+        var seen: Set<String> = ["dev.suddsy.ballast", "local.ballast.app"]
         return found.filter { seen.insert($0.identity.id).inserted }
     }
 

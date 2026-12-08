@@ -4,6 +4,7 @@ A Mac app that shows what's filling your disk and clears what developer tools le
 
     ./build.sh install   # build, copy to /Applications and open
     ./build.sh run       # build and open from dist/
+    ./build.sh release   # make a notarized DMG to share
     swift test
 
 - **Clean up**: Xcode, Docker, Android and Gradle, npm, Bun, pnpm, Go, Homebrew, Python and other caches

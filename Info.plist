@@ -7,7 +7,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.ballast.app</string>
+	<string>dev.suddsy.ballast</string>
 	<key>CFBundleName</key>
 	<string>Ballast</string>
 	<key>CFBundlePackageType</key>
