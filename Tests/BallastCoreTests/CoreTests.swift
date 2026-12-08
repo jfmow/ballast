@@ -211,4 +211,18 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(Guardrail(home: home).canTrash(home + "/Pictures/Photos Library.photoslibrary/originals/a.heic"))
         XCTAssertFalse(Guardrail(home: home).canTrash(home + "/Music/Music"))
     }
+
+    func testScriptsAreClearedBeforeTheContainerThatIdentifiesThem() throws {
+        let name = "85AD136D-091C-4A37-9B91-AA63DF3CA48E"
+        let container = home + "/Library/Containers/" + name, scripts = home + "/Library/Application Scripts/" + name
+        try files.createDirectory(atPath: container, withIntermediateDirectories: true)
+        try files.createDirectory(atPath: scripts, withIntermediateDirectories: true)
+        (["MCMMetadataIdentifier": "com.acme.draw"] as NSDictionary).write(toFile: container + "/.com.apple.containermanagerd.metadata.plist", atomically: true)
+        let items = [container, scripts].map { Item(group: .files, name: "", detail: "", size: 0, rebuilds: false, action: .trash($0)) }
+        // Removes each one for real, so the check sees what it would see while clearing.
+        for item in Cleaner.inClearingOrder(items) {
+            XCTAssertTrue(Guardrail(home: home).canTrash(item.id), item.id)
+            try files.removeItem(atPath: item.id)
+        }
+    }
 }

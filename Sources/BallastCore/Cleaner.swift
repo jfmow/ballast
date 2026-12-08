@@ -29,6 +29,12 @@ public struct Cleaner: Sendable {
         }
     }
 
+    /// Containers go last. A randomly named one holds the only record of which app its other folders belong to.
+    public static func inClearingOrder(_ items: [Item]) -> [Item] {
+        func isContainer(_ item: Item) -> Bool { item.path?.contains("/Library/Containers/") ?? false }
+        return items.filter { !isContainer($0) } + items.filter(isContainer)
+    }
+
     public func clear(_ item: Item) -> Outcome {
         do {
             switch item.action {

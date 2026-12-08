@@ -191,7 +191,7 @@ final class Store {
     // MARK: Clearing
 
     func clear() async {
-        let queue = selection
+        let queue = Cleaner.inClearingOrder(selection)
         guard isReady, !queue.isEmpty else { return }
         var result = ClearReport()
         for (index, item) in queue.enumerated() {
