@@ -2,7 +2,7 @@
 
 A Mac app that shows what's filling your disk and clears what developer tools leave behind.
 
-**[Download the latest version](https://github.com/jfmow/ballast/releases/latest)** for macOS 15 or later. It's notarized by Apple.
+**[Download the latest version](https://github.com/jfmow/ballast/releases/latest)** for macOS 15 or later. (Notarized by Apple)
 
 ![Ballast's overview, with a bar of what's using the disk and a card for each tool](docs/screenshot.png)
 
