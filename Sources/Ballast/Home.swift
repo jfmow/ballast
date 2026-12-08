@@ -173,7 +173,6 @@ private struct CardLink: ViewModifier {
 /// The Mac itself, laid out like the top of a system page.
 struct MachineCard: View {
     @Environment(Store.self) private var store
-    private let name = Host.current().localizedName ?? "This Mac"
 
     var body: some View {
         let volume = store.volume
@@ -182,7 +181,7 @@ struct MachineCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(name).font(.system(size: 21, weight: .semibold)).tracking(-0.4)
+                    Text(store.machineName).font(.system(size: 21, weight: .semibold)).tracking(-0.4)
                     Facts(facts: [
                         .init(dot: used > 0.9 ? Paint.bad : used > 0.75 ? Paint.warn : Paint.good, text: "\(volume.free.size) free"),
                         .init(icon: "internaldrive", text: "\(volume.used.short) used of \(volume.total.short)"),

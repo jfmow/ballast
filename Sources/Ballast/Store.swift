@@ -1,5 +1,9 @@
 import AppKit
+#if SNAPSHOT
+@testable import BallastCore
+#else
 import BallastCore
+#endif
 import SwiftUI
 
 enum Page: Hashable {
@@ -39,6 +43,7 @@ final class Store {
     var report: ClearReport?
     var confirming = false
 
+    private(set) var machineName = Host.current().localizedName ?? "This Mac"
     let home = NSHomeDirectory()
     private let guardrail = Guardrail()
 
@@ -49,6 +54,9 @@ final class Store {
     // MARK: Scanning
 
     func scan() async {
+        #if SNAPSHOT
+        if ProcessInfo.processInfo.environment["SNAPSHOT_DEMO"] != nil { return showDemo() }
+        #endif
         phase = .scanning
         report = nil
         select(none: true)
@@ -72,6 +80,45 @@ final class Store {
         ticker.cancel()
         phase = .ready
     }
+
+    #if SNAPSHOT
+    /// Made-up data for the screenshot in the README. Reads nothing from the disk.
+    private func showDemo() {
+        func gb(_ value: Double) -> Int64 { Int64(value * 1e9) }
+        func item(_ group: BallastCore.Group, _ kind: String, _ size: Double, _ rebuilds: Bool, _ path: String? = nil) -> Item {
+            Item(group: group, name: kind, detail: "", size: gb(size), rebuilds: rebuilds, action: .delete(path ?? "/demo/\(group)/\(kind)"), kind: kind)
+        }
+        func app(_ name: String, _ size: Double, installed: Bool) -> AppInfo {
+            AppInfo(id: name, name: name, path: installed ? "/demo/\(name).app" : nil, version: nil, lastUsed: nil,
+                    items: [item(.files, name, size, false)], systemPaths: [], mayBeShared: false)
+        }
+        machineName = "MacBook Pro"
+        hasFullDisk = true
+        volume = Volume(total: gb(494.4), free: gb(148.2))
+        progress.files = 1_482_906
+        docker = DockerReport(state: .running, diskSize: gb(24.6))
+        items = [
+            item(.xcode, "Runtimes", 16.1, false), item(.xcode, "Build data", 12.4, true), item(.xcode, "Device support", 9.2, true),
+            item(.xcode, "Simulators", 7.8, false), item(.xcode, "Archives", 2.1, false),
+            item(.docker, "Build cache", 13.2, true), item(.docker, "Images", 8.4, false), item(.docker, "Volumes", 1.3, false),
+            item(.android, "Gradle", 7.4, true), item(.android, "Emulators", 5.6, false), item(.android, "Emulator images", 2.8, false),
+            item(.javascript, "npm", 4.3, true), item(.javascript, "Bun", 1.5, true), item(.javascript, "Browsers", 1.1, true),
+            item(.go, "Modules", 6.2, true), item(.go, "Build cache", 1.4, true),
+            item(.other, "App caches", 5.9, false), item(.other, "Homebrew", 1.8, true), item(.other, "Python", 0.9, true),
+        ]
+        projects = [("weather-app", 4.2), ("online-shop", 2.9), ("recipe-site", 1.6), ("photo-blog", 0.9), ("todo-list", 0.4)].map {
+            item(.projects, "node_modules", $0.1, true, home + "/demo/\($0.0)/node_modules")
+        }
+        apps = [("Photo Editor", 6.8), ("Web Browser", 5.1), ("Code Editor", 4.4), ("Music Player", 2.2), ("Notes", 0.9)].map { app($0.0, $0.1, installed: true) }
+            + [("Old Game", 3.6), ("Chat App", 0.7), ("Video Tool", 0.3)].map { app($0.0, $0.1, installed: false) }
+        largeFiles = [("holiday.mov", 4.7), ("backup.zip", 2.3), ("installer.dmg", 1.2)].map { item(.files, $0.0, $0.1, false, home + "/demo/\($0.0)") }
+        segments = Segment.all(store: self).map {
+            $0.id == "files" ? Segment(id: $0.id, title: $0.title, paint: $0.paint, size: gb(88), group: $0.group)
+                : $0.id == "system" ? Segment(id: $0.id, title: $0.title, paint: $0.paint, size: $0.size - gb(88), group: nil) : $0
+        }
+        phase = .ready
+    }
+    #endif
 
     private func rebuild() async {
         guard let tree else { return }

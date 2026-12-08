@@ -6,6 +6,8 @@ import SwiftUI
 @MainActor
 enum Snapshot {
     static func run(_ store: Store) async {
+        // Stays open so the window can be captured.
+        if ProcessInfo.processInfo.environment["SNAPSHOT_DEMO"] != nil { return }
         let folder = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]!
         func save(_ name: String, _ window: NSWindow? = NSApp.windows.first { $0.isVisible && $0.frame.height > 300 && !$0.isSheet }) async {
             try? await Task.sleep(for: .milliseconds(900))
