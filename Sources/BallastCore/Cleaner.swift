@@ -45,8 +45,10 @@ public struct Cleaner: Sendable {
                 guard guardrail.canTrash(path) else { throw CommandError(message: "Ballast won’t move this location to the Trash.") }
                 do {
                     try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
-                } catch where path.hasSuffix(".app") {
+                } catch where path.hasSuffix(".app") || (error as? CocoaError)?.code == .fileWriteNoPermission {
                     // App Store apps belong to the system. Finder can ask for an administrator's password.
+                    // iCloud Drive (including a synced Desktop or Documents) can refuse Ballast even with
+                    // Full Disk Access, but lets Finder move the same file to the Trash.
                     try Shell.run("osascript", ["-e", "on run argv", "-e", "tell application \"Finder\" to delete (POSIX file (item 1 of argv) as alias)",
                                                 "-e", "end run", path], timeout: 300)
                 }
