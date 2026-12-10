@@ -3,8 +3,10 @@ import SwiftUI
 
 @main
 struct BallastApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var store = Store()
     @AppStorage("appearance") private var appearance = "dark"
+    @AppStorage("menuBar") private var menuBar = true
 
     var body: some Scene {
         Window("Ballast", id: "main") {
@@ -12,14 +14,19 @@ struct BallastApp: App {
                 .environment(store)
                 .frame(minWidth: 1040, minHeight: 640)
                 .preferredColorScheme(appearance == "dark" ? .dark : .light)
-                .task { await store.scan() }
+                .task { await store.firstScan() }
                 #if SNAPSHOT
                 .task { await Snapshot.run(store) }
                 #endif
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1200, height: 860)
+        // With the menu bar item on, Launch decides whether the window opens, so a login can start in the background.
+        .defaultLaunchBehavior(Launch.inBackgroundIfAsked ? .suppressed : .presented)
         .commands {
+            CommandGroup(after: .appSettings) {
+                Toggle("Show in Menu Bar", isOn: $menuBar)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Scan Again") { Task { await store.scan() } }.keyboardShortcut("r").disabled(!store.isReady)
             }
@@ -32,7 +39,78 @@ struct BallastApp: App {
                 Divider()
             }
         }
+
+        MenuBarExtra(isInserted: $menuBar) {
+            QuickCleanPanel()
+                .environment(store)
+                .preferredColorScheme(appearance == "dark" ? .dark : .light)
+                // Measures only Quick Clean's folders. The full scan waits until the window opens.
+                .task { await store.measureQuick() }
+        } label: {
+            MenuBarLabel().environment(store).modifier(WindowOpener())
+        }
+        .menuBarExtraStyle(.window)
     }
+}
+
+/// Ballast has no Dock icon (LSUIElement) until its window opens. Opened at login, it stays in the menu bar.
+@MainActor final class Launch {
+    static let shared = Launch()
+    /// Read once at launch: only with the menu bar item on is there somewhere to stay.
+    static let inBackgroundIfAsked = UserDefaults.standard.bool(forKey: "menuBar", default: true)
+
+    private var atLogin: Bool?
+    private var openWindow: (() -> Void)?
+
+    /// The launch is known once AppKit has finished launching, and the opener once the menu bar item exists.
+    /// Either can come first, so the window opens when both are in.
+    func launched(atLogin: Bool) { self.atLogin = atLogin; openIfReady() }
+    func opener(_ open: @escaping () -> Void) { openWindow = open; openIfReady() }
+
+    private func openIfReady() {
+        guard let atLogin, let openWindow else { return }
+        if !atLogin { openWindow() }
+        self.atLogin = true
+    }
+
+    /// Opening Ballast again from Finder or Spotlight while it sits in the menu bar.
+    func reopen() { openWindow?() }
+
+    static func showInDock(_ show: Bool) {
+        NSApp.setActivationPolicy(show ? .regular : .accessory)
+        if show { NSApp.activate() }
+    }
+}
+
+private struct WindowOpener: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    func body(content: Content) -> some View {
+        content.task { Launch.shared.opener { openWindow(id: "main") } }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard Launch.inBackgroundIfAsked else { return Launch.showInDock(true) }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        Launch.shared.launched(atLogin: atLogin)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { Launch.shared.reopen() }
+        return true
+    }
+
+    /// With the menu bar item on, closing the window leaves Ballast running there.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !UserDefaults.standard.bool(forKey: "menuBar", default: true)
+    }
+}
+
+extension UserDefaults {
+    func bool(forKey key: String, default value: Bool) -> Bool { object(forKey: key) == nil ? value : bool(forKey: key) }
 }
 
 struct ContentView: View {
@@ -56,6 +134,9 @@ struct ContentView: View {
         .background(Paint.background)
         .ignoresSafeArea()
         .sheet(isPresented: $store.confirming) { ConfirmSheet() }
+        // The Dock icon and app menus come and go with the window.
+        .onAppear { Launch.showInDock(true) }
+        .onDisappear { if UserDefaults.standard.bool(forKey: "menuBar", default: true) { Launch.showInDock(false) } }
     }
 
     @ViewBuilder private var page: some View {

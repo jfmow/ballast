@@ -20,9 +20,10 @@ struct ClearReport {
 
 @MainActor @Observable
 final class Store {
-    enum Phase: Equatable { case scanning, ready, clearing(name: String, done: Int, total: Int) }
+    /// Idle until the window opens: the menu bar never starts a full scan.
+    enum Phase: Equatable { case idle, scanning, ready, clearing(name: String, done: Int, total: Int) }
 
-    private(set) var phase = Phase.scanning
+    private(set) var phase = Phase.idle
     private(set) var volume = Volume.current()
     private(set) var progress = BallastCore.Scanner.Progress()
     private(set) var tree: DiskTree?
@@ -42,6 +43,25 @@ final class Store {
     var folder = NSHomeDirectory()
     var report: ClearReport?
     var confirming = false
+    private(set) var scannedAt: Date?
+    /// What Quick Clean can clear: from a full scan when there's been one, or from measuring only its own folders.
+    private(set) var quickTools: [Item] = []
+    private(set) var quickMeasuredAt: Date?
+    private(set) var measuring = false
+
+    init() {
+        #if !SNAPSHOT
+        // Keeps the menu bar's free space current between scans.
+        Task { [weak self] in
+            while true {
+                // Reading free space costs next to nothing. The tolerance lets macOS fold this wake into others.
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(20))
+                guard let self else { return }
+                self.refreshVolume()
+            }
+        }
+        #endif
+    }
 
     private(set) var machineName = Host.current().localizedName ?? "This Mac"
     let home = NSHomeDirectory()
@@ -52,6 +72,15 @@ final class Store {
     var isReady: Bool { phase == .ready }
 
     // MARK: Scanning
+
+    private var started = false
+
+    /// The window and the menu bar can each be the first thing open, so whichever comes first starts it.
+    func firstScan() async {
+        guard !started else { return }
+        started = true
+        await scan()
+    }
 
     func scan() async {
         #if SNAPSHOT
@@ -78,7 +107,13 @@ final class Store {
         tree = await work.value
         await rebuild()
         ticker.cancel()
+        scannedAt = .now
         phase = .ready
+    }
+
+    func refreshVolume() {
+        volume = .current()
+        if isReady && tree != nil { segments = Segment.all(store: self) }
     }
 
     #if SNAPSHOT
@@ -142,6 +177,8 @@ final class Store {
         largeFiles = lists.files
         docker = lists.docker
         apps = lists.apps
+        quickTools = items.filter { $0.rebuilds || $0.kind == "Trash" }
+        quickMeasuredAt = .now
         volume = .current()
         segments = Segment.all(store: self)
     }
@@ -239,7 +276,7 @@ final class Store {
 
     func clear() async {
         let queue = Cleaner.inClearingOrder(selection)
-        guard isReady, !queue.isEmpty else { return }
+        guard isReady || phase == .idle, !queue.isEmpty else { return }
         var result = ClearReport()
         for (index, item) in queue.enumerated() {
             phase = .clearing(name: item.name, done: index, total: queue.count)
@@ -260,10 +297,37 @@ final class Store {
             }
             if let path = item.path { tree?.refresh(path, home: home) }
         }
-        await rebuild()
+        if tree != nil { await rebuild() }
         select(none: true)
         report = result
-        phase = .ready
+        phase = tree == nil ? .idle : .ready
+        if tree == nil { await measureQuick(force: true) }
+        refreshVolume()
+    }
+
+    // MARK: Quick Clean
+
+    func quickItems(_ options: Set<QuickClean>) -> [Item] {
+        QuickClean.items(options, tools: quickTools, projects: projects)
+    }
+
+    /// Measures Quick Clean's folders, unless that was done in the last five minutes.
+    func measureQuick(force: Bool = false) async {
+        guard !measuring, phase == .idle || phase == .ready else { return }
+        if !force, let quickMeasuredAt, quickMeasuredAt > .now.addingTimeInterval(-300) { return }
+        measuring = true
+        let home = home
+        quickTools = await Task.detached(priority: .utility) { QuickClean.measure(home: home) }.value
+        quickMeasuredAt = .now
+        measuring = false
+    }
+
+    /// Replaces any selection with what the options pick, then clears it as usual.
+    func quickClean(_ options: Set<QuickClean>) async {
+        guard isReady || phase == .idle, !measuring else { return }
+        selected = Dictionary(quickItems(options).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        selectionChanged()
+        await clear()
     }
 
     func reveal(_ path: String) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }

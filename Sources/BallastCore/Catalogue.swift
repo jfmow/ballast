@@ -144,10 +144,29 @@ public struct Catalogue {
         return items
     }
 
-    private func goItems() -> [Item] {
-        guard Shell.find("go") != nil, let data = try? Shell.run("go", ["env", "GOMODCACHE", "GOCACHE"]) else { return [] }
+    /// Go's module cache and build cache, where `go env` says they are.
+    static func goPaths() -> [String]? {
+        guard Shell.find("go") != nil, let data = try? Shell.run("go", ["env", "GOMODCACHE", "GOCACHE"]) else { return nil }
         let paths = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
-        guard paths.count == 2 else { return [] }
+        return paths.count == 2 ? paths : nil
+    }
+
+    /// Every folder that holds something Quick Clean may clear, none inside another.
+    /// Measuring only these takes a moment, where a full scan reads the whole disk.
+    public static func quickRoots(home: String = NSHomeDirectory()) -> [String] {
+        let xcode = ["DerivedData", "iOS DeviceSupport", "watchOS DeviceSupport", "tvOS DeviceSupport", "visionOS DeviceSupport"]
+        var paths = known.filter(\.rebuilds).map(\.path) + xcode.map { "Library/Developer/Xcode/" + $0 } + [".Trash"]
+        paths = paths.map { home + "/" + $0 } + (goPaths() ?? [])
+        var roots: [String] = []
+        for path in Set(paths).sorted() where FileManager.default.fileExists(atPath: path) {
+            if let last = roots.last, path.hasPrefix(last + "/") { continue }
+            roots.append(path)
+        }
+        return roots
+    }
+
+    private func goItems() -> [Item] {
+        guard let paths = Self.goPaths() else { return [] }
         return [
             Item(group: .go, name: "Go modules", detail: "Modules download again on the next build", size: tree.size(paths[0]),
                  rebuilds: true, action: .command("go", ["clean", "-modcache"]), path: paths[0], kind: "Modules"),

@@ -13,6 +13,12 @@ A Mac app that shows what's filling your disk and clears what developer tools le
 - **Apps**: each app with the files it keeps in your Library, and what deleted apps left behind
 - **Large files and folders**: your disk with the biggest things first
 
+## In the menu bar
+
+Ballast shows how much space is free in the menu bar. Click it for free and used space and **Quick clean**, which clears the kinds of cache you tick in one go. Only things your tools bring back are on at first. Project builds idle for 30 days and emptying the Trash are there to turn on.
+
+Tick **Open at login** in the same panel and Ballast starts in the menu bar, with no window or Dock icon. To save power it never reads the whole disk from there: free space is checked once a minute, and Quick clean measures only its own folders when you open it. The full scan runs when you open Ballast's window. To hide the menu bar item, turn off Ballast > Show in Menu Bar.
+
 ![Ballast's overview, with a bar of what's using the disk and a card for each tool](docs/screenshot.png)
 
 ## Install
@@ -24,7 +30,7 @@ The app is built for Apple silicon and Intel, but hasn't been tested on an Intel
 
 ## What happens when you clear something
 
-Ballast shows the full list and asks before it removes anything.
+Ballast shows the full list and asks before it removes anything. Quick clean shows the size of each kind of cache you've ticked, and clears them when you click Clean.
 
 - **Comes back**: caches and build output that your tools download or build again. These are deleted for good.
 - **Check first**: things that may not come back. Docker images, containers and volumes, simulators and some caches are deleted for good. Others, such as Xcode archives and Android emulators, go to the Trash.

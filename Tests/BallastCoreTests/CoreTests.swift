@@ -225,4 +225,31 @@ final class CoreTests: XCTestCase {
             try files.removeItem(atPath: item.id)
         }
     }
+
+    func testQuickCleanOnlyPicksWhatComesBack() {
+        func item(_ group: Group, _ path: String, rebuilds: Bool = true, kind: String = "Caches", daysAgo: Double = 0) -> Item {
+            Item(group: group, name: path, detail: "", size: 1, rebuilds: rebuilds, action: .delete(path),
+                 date: Date(timeIntervalSince1970: 1_000_000_000 - daysAgo * 86400), kind: kind)
+        }
+        let now = Date(timeIntervalSince1970: 1_000_000_000)
+        let tools = [item(.xcode, "/x/cache"), item(.xcode, "/x/sim", rebuilds: false), item(.xcode, "/x/cache/inner"),
+                     item(.other, "/t", rebuilds: false, kind: "Trash"), item(.other, "/brew")]
+        let projects = [item(.projects, "/p/old/node_modules", daysAgo: 40), item(.projects, "/p/new/node_modules", daysAgo: 2)]
+        let ids = { (options: Set<QuickClean>) in Set(QuickClean.items(options, tools: tools, projects: projects, now: now).map(\.id)) }
+
+        XCTAssertEqual(ids(QuickClean.defaults), ["/x/cache", "/brew"])
+        XCTAssertEqual(ids([.projects]), ["/p/old/node_modules"])
+        XCTAssertEqual(ids([.trash]), ["/t"])
+        XCTAssertEqual(QuickClean.decode(QuickClean.encode([.go, .trash])), [.go, .trash])
+    }
+
+    func testQuickMeasureReadsOnlyItsFolders() throws {
+        let pip = try write("Library/Caches/pip/wheel.bin", megabytes: 6)
+        try write("Library/Caches/pip/nested/more.bin", megabytes: 1)
+        try write("Documents/big.bin", megabytes: 20)
+        XCTAssertFalse(Catalogue.quickRoots(home: home).contains { $0.hasPrefix(home + "/Documents") })
+        let found = QuickClean.measure(home: home).filter { $0.path?.hasPrefix(home) ?? false }
+        XCTAssertEqual(found.map(\.id), [(pip as NSString).deletingLastPathComponent])
+        XCTAssertEqual(Double(found[0].size), 7_000_000, accuracy: 200_000)
+    }
 }
